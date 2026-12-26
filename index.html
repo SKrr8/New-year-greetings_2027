@@ -35,6 +35,25 @@ input{width:90px;vertical-align:middle}
 #share #menu button{background:transparent!important;box-shadow:none;text-shadow:0 1px 6px #000}
 #from{margin:0 0 14px;font-size:17px;line-height:1.4}
 #from[hidden]{display:none}
+#tools{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top,0px));display:flex;gap:8px}
+#tools[hidden],#panel[hidden],#extra[hidden],#nat[hidden]{display:none!important}
+#tools button{width:44px;height:44px;padding:0;border-radius:50%;background:#08142bcc;font-size:19px}
+#panel{position:fixed;right:10px;top:calc(62px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:12px;padding:14px 16px;border-radius:16px;background:#08142bf2;color:#fff;font:15px sans-serif}
+#panel input{width:18px;height:18px}
+#extra input{margin-top:10px;font-size:15px!important}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7fd4ff;outline-offset:2px}
+#share #menu{flex-wrap:wrap}
+#share #menu button{width:70px}
+#start{overflow:auto}
+#ask{position:fixed;inset:0;z-index:5;display:flex;overflow:auto;background:#050c23aa;font-family:Georgia,serif}
+#ask[hidden]{display:none}
+#af{margin:auto;width:min(320px,84%);box-sizing:border-box;padding:20px;border-radius:22px;background:#0b1836;border:1px solid #ffd96688;color:#fff;text-align:center}
+#af h2{margin:0 0 6px;color:#ffe39a;font-size:22px}
+#af label{display:block;margin:12px 0 6px;font-size:15px}
+#af input,#af textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:0;border-radius:12px;font:16px sans-serif;resize:none}
+#af button{width:100%;margin-top:12px;padding:10px;font:bold 16px sans-serif;background:#ffd966;color:#3a1020}
+#af #cancel{background:none;color:#fff;margin-top:6px;font-weight:normal}
 </style>
 </head>
 <body>
@@ -52,17 +71,44 @@ input{width:90px;vertical-align:middle}
 <p id="from" hidden></p>
 <label for="who">Apna naam likhiye</label>
 <input id="who" maxlength="24" autocomplete="name" placeholder="Jaise: Priya" required>
+<div id="extra" hidden>
+<input id="whom" maxlength="24" aria-label="Kisko bhejni hai (zaroori nahi)" placeholder="Kisko bhejni hai? (optional)">
+<input id="text" maxlength="80" aria-label="Aapka sandesh (zaroori nahi)" placeholder="Apna sandesh (optional)">
+</div>
 <button type="submit">Greeting dekhein</button>
 </form></div>
 <div id="share" hidden>
 <div id="menu" hidden>
 <button id="wa" type="button" style="background:#128c4a" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><small>WhatsApp</small></button>
 <button id="ig" type="button" style="background:#c13584" aria-label="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true"></i><small>Instagram</small></button>
+<button id="nat" type="button" aria-label="Phone se share"><span aria-hidden="true">📤</span><small>Share</small></button>
 <button id="ln" type="button" style="background:#31548c" aria-label="Link copy"><i class="fa-solid fa-link" aria-hidden="true"></i><small>Link copy</small></button>
 </div>
 <button id="open" type="button" aria-expanded="false">Share karein</button>
 <span id="note" role="status"></span>
 </div>
+<div id="tools" hidden>
+<button id="new" type="button" aria-label="Nayi greeting banayein">✏️</button>
+<button id="mute" type="button" aria-label="Awaaz chalu karein">🔇</button>
+<button id="gear" type="button" aria-label="Settings" aria-expanded="false" aria-controls="panel">⚙️</button>
+</div>
+<div id="panel" hidden role="group" aria-label="Settings">
+<label><input id="snow" type="checkbox" checked> Barf</label>
+<label><input id="conf" type="checkbox" checked> Confetti</label>
+<label><input id="music" type="checkbox" checked> Sangeet</label>
+<label><input id="calm" type="checkbox"> Kam motion</label>
+<label>Theme <select id="theme"><option value="1">Raat</option><option value="0.5">Shaam</option><option value="0">Din</option><option value="auto">Asli samay</option></select></label>
+</div>
+<p id="live" role="status"></p>
+<div id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askh"><form id="af">
+<h2 id="askh">Greeting bhejein</h2>
+<label for="sto">Kisko bhejna hai?</label>
+<input id="sto" maxlength="24" placeholder="Unka naam">
+<label for="smsg">Kya sandesh dena chahte hain?</label>
+<textarea id="smsg" maxlength="80" rows="3" placeholder="Jaise: Aapka saal khushiyon se bhara rahe"></textarea>
+<button type="submit">Aage badhein</button>
+<button type="button" id="cancel">Rehne dein</button>
+</form></div>
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d'),N=document.getElementById('n'),Wd=document.getElementById('w');
 const D=document.getElementById('d'),S=document.getElementById('s');
@@ -144,7 +190,7 @@ addEventListener('deviceorientation',tilt);
 c.addEventListener('click',()=>{const D0=window.DeviceOrientationEvent;if(D0&&D0.requestPermission)D0.requestPermission().catch(()=>{})},{once:true});
 function draw(){
   t++;
-  if(held>0)held--;else tx=Math.sin(t*.007)*.3;
+  if(calm)tx=0;else if(held>0)held--;else tx=Math.sin(t*.007)*.3;
   px+=(-tx-px)*.05;
   if(gt>0)gt--;else if(Math.random()<.004)gt=180;
   gust=Math.sin(gt/180*Math.PI)*4*(+Wd.value<0?-1:1);
@@ -240,8 +286,8 @@ function draw(){
     g.globalAlpha=f.z;g.beginPath();g.arc(f.x,f.y,f.z*2.8,0,7);g.fill();
   }
   g.globalAlpha=1;
-  near();
-  if(on&&t%24===0)bell(TUNE[(t/24)%TUNE.length]);
+  if(+N.value)near();
+  if(on&&musicOn&&!calm&&t%24===0)bell(TUNE[(t/24)%TUNE.length]);
 }
 const big=Array.from({length:18},()=>({x:Math.random(),y:Math.random(),r:R(7,15),v:R(.0012,.0024)}));
 function near(){
@@ -410,50 +456,60 @@ const QUOTES=[
 'Chhoti khushiyan bhi bade jashn banein',
 'Naya saal, naye rang, nayi kahaniyan'];
 const FONT="px 'Berkshire Swash', Georgia, serif";
+let toName='',fromName='',custom='',confettiOn=true,calm=false,confetti=[];
+function wrap(text,max){
+  const lines=[''];
+  for(const w of text.split(/\s+/)){
+    const n=lines[lines.length-1],v=n?n+' '+w:w;
+    if(g.measureText(v).width>max&&n)lines.push(w);else lines[lines.length-1]=v;
+  }
+  return lines.slice(0,3);
+}
+function countdown(){
+  const s=Math.floor((new Date(2027,0,1)-Date.now())/1000);
+  if(s<=0)return '🎉 Naya saal aa gaya!';
+  return 'Naye saal mein: '+Math.floor(s/86400)+' din '+Math.floor(s%86400/3600)+' ghante '+Math.floor(s%3600/60)+' min '+(s%60)+' sec';
+}
+let born=0;
 function greet(){
   if(!started)return;
-  const L=360,u=t%L,n=Math.floor(t/L),text=GREETS[n%GREETS.length][0],sub=QUOTES[n%QUOTES.length];
-  if(u===40||u===130)burst(R(W*.15,W*.85),R(H*.14,H*.24));
-  let size=Math.min(64,W*.12);
+  born++;
+  const L=360,u=calm?200:t%L,n=calm?0:Math.floor(t/L),text=GREETS[n%GREETS.length][0];
+  if(!calm&&(u===40||u===130))burst(R(W*.15,W*.85),R(H*.1,H*.2));
+  let size=Math.min(60,W*.11,H*.065);
   g.font=size+FONT;
-  size*=Math.min(1,W*.9/g.measureText(text).width);
-  g.font=size+FONT;
-  const tw=g.measureText(text).width,y=H*.33,fade=Math.max(0,Math.min(1,(L-u)/36));
-  // akshar saaf padhe jaayein, isliye peeche halka andhera
-  g.save();g.translate(W/2,y);g.scale(1,.34);
-  const back=g.createRadialGradient(0,0,0,0,0,tw*.7);
-  back.addColorStop(0,'rgba(5,12,35,'+.5*fade+')');back.addColorStop(1,'rgba(5,12,35,0)');
-  g.fillStyle=back;g.fillRect(-tw,-tw,tw*2,tw*2);g.restore();
-  const gold=g.createLinearGradient(0,y-size*.8,0,y+size*.15);
-  gold.addColorStop(0,'#fffbe6');gold.addColorStop(.5,'#ffd966');gold.addColorStop(.75,'#e9a12f');gold.addColorStop(1,'#ffe9a0');
+  size*=Math.min(1,W*.86/g.measureText(text).width);
+  const small=Math.max(13,Math.min(19,W*.042,H*.024)),name=toName||fromName,shown=/\s(ji|जी)$/i.test(name)?name:name+' ji';
+  g.font='italic '+small+'px Georgia,serif';
+  const lines=wrap(custom||QUOTES[n%QUOTES.length],Math.min(W*.82,440));
+  const y=Math.max(H*.28,size*2+50),yName=y+size*1.05,yFrom=yName+(toName&&fromName?small*1.7:0),yRule=yFrom+size*.45,yMsg=yRule+small*1.6,yCount=yMsg+lines.length*small*1.4+small*.5;
+  // card
+  const cw=Math.min(W*.94,520),top=y-size*1.35,h=yCount+small-top,k=calm?1:Math.min(1,born/35),pop=1+2.7*(k-1)**3+1.7*(k-1)**2;
+  g.save();g.translate(W/2,top+h/2);g.scale(pop,pop);g.globalAlpha=k;
+  g.beginPath();if(g.roundRect)g.roundRect(-cw/2,-h/2,cw,h,22);else g.rect(-cw/2,-h/2,cw,h);
+  g.fillStyle='rgba(8,18,48,.66)';g.fill();g.strokeStyle='rgba(255,217,102,.7)';g.lineWidth=1.5;g.stroke();g.restore();
   g.textAlign='left';g.lineJoin='round';
+  const tw=g.measureText.call((g.font=size+FONT,g),text).width;
   let x=(W-tw)/2;
-  const shine=((u-90)/90)*(tw+120)+(W-tw)/2-60;
   [...text].forEach((ch,i)=>{
-    const w=g.measureText(ch).width,k=Math.max(0,Math.min(1,(u-i*4)/32)),ease=1+2.7*(k-1)**3+1.7*(k-1)**2;
-    const out=Math.max(0,(u-(L-36)-i)/20),yy=y+(1-ease)*-60-out*out*30+(k===1?Math.sin(t*.06-i*.45)*2.5:0);
-    g.globalAlpha=k*Math.max(0,1-out);
-    g.shadowColor='#ffb53c';g.shadowBlur=18;g.lineWidth=5;g.strokeStyle='#6d1426';g.strokeText(ch,x,yy);g.shadowBlur=0;
-    g.fillStyle=Math.abs(x+w/2-shine)<size*.45?'#ffffff':gold;g.fillText(ch,x,yy);
-    if(u===L-36+i&&ch!==' ')for(let j=0;j<6;j++)sparks.push({x:x+w/2,y:yy-size*.3,vx:R(-1.6,1.6),vy:R(-2.2,.4),l:.9,col:'#ffd966'});
-    x+=w;
+    const a=calm?1:Math.max(0,Math.min(1,(u-i*3)/24)),yy=y-(1-a)*(1-a)*30;
+    g.globalAlpha=a;g.lineWidth=4;g.strokeStyle='#6d1426';g.strokeText(ch,x,yy);g.fillStyle='#ffd966';g.fillText(ch,x,yy);
+    x+=g.measureText(ch).width;
   });
-  g.globalAlpha=Math.max(0,Math.min(1,(u-100)/40))*fade;g.textAlign='center';
-  // sajawati rekha
-  let name=M.value.trim();
-  if(name){
-    if(!/\s(ji|जी)$/i.test(name))name+=' ji';
-    const a=g.globalAlpha;g.globalAlpha=Math.min(1,u/45)*fade;
-    g.font=Math.min(46,W*.1)+FONT;g.fillStyle='#fff';g.shadowColor='#ffb53c';g.shadowBlur=16;
-    g.fillText(name,W/2,y+size*1.05+Math.sin(t*.05)*3,W*.9);g.shadowBlur=0;g.globalAlpha=a;
-  }
-  const ly=y+size*(name?1.5:.45),half=Math.min(tw*.4,150)*Math.min(1,Math.max(0,(u-80)/60));
-  line([[W/2-half,ly],[W/2-10,ly]],'#ffd966',1.2);line([[W/2+10,ly],[W/2+half,ly]],'#ffd966',1.2);
-  poly([[W/2,ly-6],[W/2+2,ly-2],[W/2+6,ly],[W/2+2,ly+2],[W/2,ly+6],[W/2-2,ly+2],[W/2-6,ly],[W/2-2,ly-2]],'#fff3c4');
-  g.fillStyle='#eaf3ff';g.shadowColor='#061230';g.shadowBlur=6;
-  g.font='italic '+Math.min(22,W*.048)+'px Georgia,serif';
-  g.fillText(sub,W/2,ly+size*.55,W*.92);
-  g.shadowBlur=0;g.globalAlpha=1;
+  g.globalAlpha=k;g.textAlign='center';g.fillStyle='#fff';
+  g.font=Math.min(size*.85,40)+FONT;g.fillText(shown,W/2,yName,cw*.9);
+  g.font=small+'px Georgia,serif';
+  if(toName&&fromName){g.fillStyle='#ffe39a';g.fillText(fromName+' ki taraf se',W/2,yFrom,cw*.9)}
+  line([[W/2-cw*.3,yRule],[W/2+cw*.3,yRule]],'#ffd966',1);
+  g.fillStyle='#eaf3ff';g.font='italic '+small+'px Georgia,serif';
+  lines.forEach((l,i)=>g.fillText(l,W/2,yMsg+i*small*1.4,cw*.92));
+  g.font=small*.85+'px sans-serif';g.fillStyle='#ffd966';g.fillText(countdown(),W/2,yCount,cw*.94);
+  g.globalAlpha=1;
+  if(confettiOn&&!calm){
+    if(born===1||born%360===40)for(let i=0;i<90;i++)confetti.push({x:R(0,W),y:R(-H*.5,0),v:R(1.5,3.5),p:R(0,7),col:'hsl('+R(0,360)+',90%,65%)'});
+    confetti=confetti.filter(q=>q.y<H);
+    confetti.forEach(q=>{q.y+=q.v;q.p+=.12;g.fillStyle=q.col;g.fillRect(q.x+Math.sin(q.p)*14,q.y,7,3+Math.abs(Math.cos(q.p))*5)});
+  }else confetti=[];
 }
 let walked=0,graze=0,prints=[];
 function stepDeer(){
@@ -560,8 +616,11 @@ function extras(){
 }
 const STEP=1000/60;
 let last=0,acc=STEP;
+let still=0;
 function loop(now){
   requestAnimationFrame(loop);
+  // kam motion: sirf ek baar per second, ruka hua scene
+  if(calm){if(now-still>1000){still=now;t=198;sparks=[];rockets=[];shoot=null;draw()}last=now;return}
   if(last)acc+=Math.min(now-last,100);
   last=now;
   if(acc<STEP-1)return;
@@ -570,49 +629,99 @@ function loop(now){
 }
 onresize=init;init();requestAnimationFrame(loop);
 P.hidden=true;Hb.hidden=true;
-document.getElementById('f').onsubmit=e=>{
-  e.preventDefault();
-  const who=document.getElementById('who'),name=who.value.trim();
-  if(!name){who.value='';who.focus();return}
-  M.value=name;who.blur();
-  document.getElementById('start').hidden=true;
-  Hb.hidden=false;Hb.textContent='Controls dikhayein';Hb.setAttribute('aria-expanded','false');
-  t=0;sparks=[];rockets=[];started=true;
-  if(!on)S.onclick();
-  document.getElementById('share').hidden=false;
-  const D0=window.DeviceOrientationEvent;if(D0&&D0.requestPermission)D0.requestPermission().catch(()=>{});
-};
 const $=id=>document.getElementById(id),online=/^https?:/.test(location.protocol);
-const TEXT='Aapke liye New Year ka ek tohfa hai, kholkar dekhiye 🎁',URL0=location.href.split('#')[0];
-// bhejne wale ka naam link ke andar jaata hai
-const link=()=>URL0+'#from='+encodeURIComponent(M.value);
-const sender=(new URLSearchParams(location.hash.slice(1)).get('from')||'').trim().slice(0,24);
-if(sender){$('from').textContent=sender+' ne aapko greeting bheji hai 🎁';$('from').hidden=false}
-let photo=null;
-const say=m=>$('note').textContent=m;
-$('open').onclick=()=>{
-  const m=$('menu');m.hidden=!m.hidden;$('open').setAttribute('aria-expanded',!m.hidden);say('');
-  if(m.hidden)return;
-  // greeting poori dikhne wale pal ki photo
-  photo=null;t=Math.floor(t/360)*360+199;draw();
-  c.toBlob(b=>photo=b&&new File([b],'naya-saal-2027.png',{type:'image/png'}),'image/png');
+const clean=(v,n)=>(v||'').replace(/\s+/g,' ').trim().slice(0,n);
+const q=new URLSearchParams(location.search),old=new URLSearchParams(location.hash.slice(1));
+const qFrom=clean(q.get('from')||old.get('from'),24),qTo=clean(q.get('to'),24),qMsg=clean(q.get('msg'),80);
+let musicOn=true,photo=null,me='',out={to:'',msg:''};
+function sound(want){
+  if(want&&!on){S.onclick()}else if(!want&&on){on=false;ac.suspend()}
+  $('mute').textContent=on?'🔊':'🔇';$('mute').setAttribute('aria-label',on?'Awaaz band karein':'Awaaz chalu karein');
+}
+function show(to,from,msg){
+  toName=to;fromName=from;custom=msg;M.value=to||from;
+  $('start').hidden=true;$('share').hidden=false;$('tools').hidden=false;
+  t=calm?199:0;born=0;sparks=[];rockets=[];confetti=[];started=true;
+  $('live').textContent='Happy New Year 2027, '+(to||from)+'. '+(to&&from?from+' ki taraf se. ':'')+msg;
+}
+$('f').onsubmit=e=>{
+  e.preventDefault();
+  const who=clean($('who').value,24);
+  if(!who){$('who').value='';$('who').focus();return}
+  document.activeElement.blur();
+  // jise bheja gaya hai, wo apna naam likhe to greeting usi ke naam ki ho
+  if(qFrom&&!qTo&&!$('new').dataset.on)show(who,qFrom,qMsg);
+  else show('',who,'');
+  me=who;
+  sound(true);
+  const D0=window.DeviceOrientationEvent;if(!calm&&D0&&D0.requestPermission)D0.requestPermission().catch(()=>{});
 };
-function save(){
+$('new').onclick=()=>{
+  $('new').dataset.on='1';started=false;confetti=[];
+  $('start').hidden=false;$('from').hidden=true;
+  $('share').hidden=true;$('tools').hidden=true;$('panel').hidden=true;$('who').focus();
+};
+// link
+const link=()=>{
+  const p=new URLSearchParams();
+  if(me)p.set('from',me);if(out.to)p.set('to',out.to);if(out.msg)p.set('msg',out.msg);
+  return location.href.split(/[?#]/)[0]+'?'+p;
+};
+const TEXT='Aapke liye New Year ka ek tohfa hai, kholkar dekhiye 🎁';
+const say=m=>$('note').textContent=m;
+function menu(open){
+  $('menu').hidden=!open;$('open').setAttribute('aria-expanded',open);say('');
+  if(!open)return;
+  photo=null;t=calm?199:Math.floor(t/360)*360+199;born=40;
+  const keep=[toName,fromName,custom];
+  toName=out.to;fromName=me;custom=out.msg;draw();
+  c.toBlob(b=>photo=b&&new File([b],'naya-saal-2027.png',{type:'image/png'}),'image/png');
+  [toName,fromName,custom]=keep;
+}
+const closeAsk=()=>{$('ask').hidden=true;$('open').focus()};
+$('open').onclick=()=>{
+  if(!$('menu').hidden)return menu(false);
+  $('ask').hidden=false;$('sto').focus();
+};
+$('af').onsubmit=e=>{
+  e.preventDefault();
+  out={to:clean($('sto').value,24),msg:clean($('smsg').value,80)};
+  closeAsk();menu(true);
+};
+$('cancel').onclick=closeAsk;
+function save(where){
   const a=document.createElement('a');a.href=URL.createObjectURL(photo);a.download=photo.name;a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);say('Photo save ho gayi. '+where+' mein bhejiye.');
 }
 function sharePhoto(where){
   if(!photo)return say('Photo ban rahi hai, dobara dabaiye.');
   if(navigator.canShare&&navigator.canShare({files:[photo]}))
-    navigator.share({files:[photo],text:online?TEXT+' '+link():'Happy New Year 2027!'}).catch(e=>{if(e.name!=='AbortError'){save();say('Photo save ho gayi. '+where+' mein bhejiye.')}});
-  else{save();say('Photo save ho gayi. '+where+' mein bhejiye.')}
+    navigator.share({files:[photo],text:online?TEXT+' '+link():'Happy New Year 2027!'}).catch(e=>{if(e.name!=='AbortError')save(where)});
+  else save(where);
 }
 $('wa').onclick=()=>online?open('https://wa.me/?text='+encodeURIComponent(TEXT+' '+link()),'_blank'):sharePhoto('WhatsApp');
 $('ig').onclick=()=>sharePhoto('Instagram');
+$('nat').onclick=()=>online&&navigator.share?navigator.share({title:'Happy New Year 2027',text:TEXT,url:link()}).catch(()=>{}):sharePhoto('Apni app');
 $('ln').onclick=()=>{
   if(!online)return say('Link tab banega jab page internet par daalenge.');
+  if(!navigator.clipboard)return say(link());
   navigator.clipboard.writeText(link()).then(()=>say('Link copy ho gaya.'),()=>say(link()));
 };
+// settings
+$('mute').onclick=()=>sound(!on);
+$('gear').onclick=()=>{$('panel').hidden=!$('panel').hidden;$('gear').setAttribute('aria-expanded',!$('panel').hidden)};
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('ask').hidden)return closeAsk();if(!$('panel').hidden){$('gear').click();$('gear').focus()}if(!$('menu').hidden){menu(false);$('open').focus()}});
+$('snow').onchange=e=>{N.value=e.target.checked?250:0};
+$('conf').onchange=e=>{confettiOn=e.target.checked};
+$('music').onchange=e=>{musicOn=e.target.checked};
+$('theme').onchange=e=>{const v=e.target.value;RT.checked=v==='auto';if(v!=='auto')D.value=v};
+function setCalm(v){calm=v;$('calm').checked=v;if(v){t=199;px=tx=0;sparks=[];rockets=[];confetti=[];shoot=null}}
+$('calm').onchange=e=>setCalm(e.target.checked);
+const mq=matchMedia('(prefers-reduced-motion: reduce)');mq.onchange=()=>setCalm(mq.matches);setCalm(mq.matches);
+$('theme').onchange({target:$('theme')});
+$('who').value='';
+if(qFrom){$('from').textContent=qFrom+' ne aapko greeting bheji hai 🎁';$('from').hidden=false;$('extra').hidden=true}
+if(qTo){show(qTo,qFrom,qMsg);me=qTo}
 </script>
 </body>
 </html>
